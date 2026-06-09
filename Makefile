@@ -34,9 +34,16 @@ secure-services secure-services-test uefi ec:
 # ------------------------------------------------------------
 # Run QEMU using UEFI flash-only flow
 # ------------------------------------------------------------
+# Converts the prebuilt OS VHDX to qcow2 (reusing the same
+# `qemu-img convert` rule as `make -C postbuild/os run`) and boots it
+# via PATH_TO_OS. Override PATH_TO_OS to boot a different image.
+OS_QCOW2 := postbuild/os/build/winvos.qcow2
+PATH_TO_OS ?= $(REPO_ROOT_IN_HOST)/$(OS_QCOW2)
+
 run:
 	@mkdir -p "$(dir $(TPM_DEV))"
-	$(MAKE) -C mod/uefi run TPM_DEV=$(TPM_DEV)
+	$(MAKE) -C postbuild/os qcow2
+	$(MAKE) -C mod/uefi run TPM_DEV=$(TPM_DEV) PATH_TO_OS=$(PATH_TO_OS)
 
 # ------------------------------------------------------------
 # Run E2E tests against the secure partition
