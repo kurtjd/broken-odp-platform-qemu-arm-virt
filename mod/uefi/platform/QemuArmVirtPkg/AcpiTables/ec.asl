@@ -8,12 +8,13 @@
 
 DefinitionBlock ("SsdtEc.aml", "SSDT", 2, "QEMUAR", "EC      ", 1) {
 
-  //#include "ffa.asl"
-  #include "hid.asl"
-  //#include "battery.asl"
-  //#include "thermal.asl"
-  //#include "rtc.asl"
-
+  Scope(\_SB)
+  {
+    //#include "ffa.asl"
+    #include "hid.asl"
+    //#include "battery.asl"
+    //#include "thermal.asl"
+    //#include "rtc.asl"
 
   //
   // EC Test interface to load KMDF driver and map methods
@@ -37,5 +38,7 @@ DefinitionBlock ("SsdtEc.aml", "SSDT", 2, "QEMUAR", "EC      ", 1) {
     }
 
   } // Device (ECT0)
+
+  }
 
 }

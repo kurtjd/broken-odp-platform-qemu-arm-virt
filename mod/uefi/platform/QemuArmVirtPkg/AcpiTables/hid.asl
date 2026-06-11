@@ -2,10 +2,18 @@
 // QEMUI2C SPB controller node
 // Matches the sample driver's ACPI HWID expectation.
 //
-Device (I2C)
+Device (I2C0)
 {
     Name (_HID, "QEMU0001")
     Name (_UID, 1)
+    Name (_CRS, ResourceTemplate ()
+    {
+        Memory32Fixed (
+            ReadWrite,
+            0x090d0000,
+            0x00001000
+        )
+    })
 }
 
 //
@@ -37,7 +45,7 @@ Device (HID0)
             ControllerInitiated,     // Usually controller initiated
             400000,                  // Bus speed in Hz (example: 400 kHz)
             AddressingMode7Bit,
-            "\\_SB.I2C",             // ACPI path to QemuI2C controller
+            "\\_SB.I2C0",            // ACPI path to QemuI2C controller
             0x00,                    // ResourceSourceIndex
             ResourceConsumer,
             ,
@@ -49,13 +57,13 @@ Device (HID0)
             Exclusive,
             PullUp,                  // Adjust to your board design
             0x0000,
-            "\\_SB.GPIO",            // Replace with your GPIO controller path
+            "\\_SB.GPO0",           // Exposed by QEMU (ARMH0061)
             0x00,
             ResourceConsumer,
             ,
         )
         {
-            0x0017                   // GPIO pin number (example)
+            0x005                   // GPIO pin number (example)
         }
     })
 
