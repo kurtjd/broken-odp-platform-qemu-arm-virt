@@ -43,7 +43,7 @@ PATH_TO_OS ?= $(REPO_ROOT_IN_HOST)/$(OS_QCOW2)
 run:
 	@mkdir -p "$(dir $(TPM_DEV))"
 	$(MAKE) -C postbuild/os qcow2
-	$(MAKE) -C mod/uefi run TPM_DEV=$(TPM_DEV) PATH_TO_OS=$(PATH_TO_OS)
+	$(MAKE) -C mod/uefi run TPM_DEV=$(TPM_DEV) PATH_TO_OS=$(PATH_TO_OS) QEMU_PATH=$(QEMU_PATH)
 
 # ------------------------------------------------------------
 # Run E2E tests against the secure partition

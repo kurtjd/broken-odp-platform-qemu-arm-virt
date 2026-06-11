@@ -62,7 +62,7 @@ builder-shell: builder-image
 run: builder-image
 	$(PREPARE_FEATURE_OVERLAY)
 	@$(DC_RUN) -w $(STUART_WORKDIR) -- \
-		stuart_build -c $(STUART_PLATFORM_BUILD) --flashonly GDB_SERVER=5555 SERIAL_PORT=56789 TPM_DEV=$(TPM_DEV) PATH_TO_OS=$(PATH_TO_OS) FEATURE_CONFIG_PATH=$(FEATURE_OVERLAY_DC)
+		stuart_build -c $(STUART_PLATFORM_BUILD) --flashonly GDB_SERVER=5555 SERIAL_PORT=56789 TPM_DEV=$(TPM_DEV) PATH_TO_OS=$(PATH_TO_OS) QEMU_PATH=$(QEMU_PATH) FEATURE_CONFIG_PATH=$(FEATURE_OVERLAY_DC)
 
 clean:
 	@echo "=== Cleaning UEFI build artifacts ==="
