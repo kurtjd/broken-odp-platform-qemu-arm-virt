@@ -14,13 +14,6 @@
     5008,
     5900 // VNC
   ],
-  "mounts": [
-    // Bind-mount a locally built QEMU (e.g. in WSL) at the SAME absolute path
-    // inside the container so the binary's compiled-in data paths (pc-bios,
-    // etc.) still resolve. Used by `make run` via QEMU_PATH (see Common.mk).
-    // Harmless if the source path doesn't exist on a given host.
-    "source=/home/kdinelle/repos/qemu,target=/home/kdinelle/repos/qemu,type=bind,consistency=cached"
-  ],
   "containerEnv": {
     "SCCACHE_DIR": "${containerWorkspaceFolder}/.sccache"
   },

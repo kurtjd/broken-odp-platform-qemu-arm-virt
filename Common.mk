@@ -55,13 +55,11 @@ QEMU_COMMON_ARGS := \
 	-device usb-kbd,id=input1,bus=usb.0,port=2
 
 # Path to the QEMU binary used by `make run` (threaded through to the
-# patina QemuRunner via the QEMU_PATH build var). Defaults to a locally
-# built QEMU bind-mounted into the devcontainer at the same absolute path
-# (see .devcontainer/devcontainer.json). The $(wildcard ...) self-disables
-# when that path is absent (e.g. CI), so QemuRunner falls back to the
-# prebuilt /usr/local/bin/qemu-system-aarch64. Override at invocation:
-#   make run QEMU_PATH=/usr/local/bin/qemu-system-aarch64
-QEMU_PATH ?= $(wildcard /home/kdinelle/repos/qemu/build/qemu-system-aarch64)
+# patina QemuRunner via the QEMU_PATH build var). Defaults to the prebuilt
+# QEMU baked into the devcontainer image (see .devcontainer/Dockerfile).
+# Override at invocation:
+#   make run QEMU_PATH=/path/to/qemu-system-aarch64
+QEMU_PATH ?= /usr/local/bin/qemu-system-aarch64
 
 # ------------------------------------------------------------
 # Devcontainer command variables

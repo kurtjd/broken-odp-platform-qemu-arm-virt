@@ -1,20 +1,8 @@
+// This sets up HIDI2C support for the virtual QEMU EC.
 //
-// QEMUI2C SPB controller node
-// Matches the sample driver's ACPI HWID expectation.
-//
-Device (I2C0)
-{
-    Name (_HID, "QEMU0001")
-    Name (_UID, 1)
-    Name (_CRS, ResourceTemplate ()
-    {
-        Memory32Fixed (
-            ReadWrite,
-            0x090d0000,
-            0x00001000
-        )
-    })
-}
+// Quick summary:
+// -EC I2C address: 0x2C
+// -EC HID descriptor register address: 0x1
 
 //
 // HID-over-I2C peripheral hanging off the QEMUI2C controller
@@ -63,7 +51,7 @@ Device (HID0)
             ,
         )
         {
-            0x005                   // GPIO pin number (example)
+            0x000                   // PL061 pin 0 — wired to EC GPIO0 (chardev id gpio0)
         }
     })
 
@@ -89,10 +77,11 @@ Device (HID0)
                 Case (1)
                 {
                     //
-                    // HID descriptor register offset in the I2C target
-                    // Replace 0x0020 with your actual HID descriptor address
+                    // HID descriptor register offset in the I2C target.
+                    // Must match the EC's RegisterFile::hid_desc_reg
+                    // (embedded-services hid module default = 0x0001).
                     //
-                    Return (0x0020)
+                    Return (0x0001)
                 }
             }
         }
