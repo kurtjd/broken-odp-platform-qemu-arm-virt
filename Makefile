@@ -10,6 +10,13 @@ include Common.mk
 #   make run TPM_DEV=/tmp/other-swtpm/swtpm-sock
 TPM_DEV ?= /tmp/mytpm1/swtpm-sock
 
+# Unix sockets used to connect QEMU's virtual I2C controller and PL061 GPIO
+# to an external embedded controller (EC) QEMU instance during `make run`.
+# The EC side creates the socket servers; this QEMU connects as a client.
+# Set to empty to disable, e.g. `make run EC_I2C_SOCK= EC_GPIO_SOCK=`.
+EC_I2C_SOCK ?= /tmp/qemu-ec-i2c.sock
+EC_GPIO_SOCK ?= /tmp/qemu-ec-gpio.sock
+
 # ------------------------------------------------------------
 # Default target — builds all artifacts (does not run tests).
 # Use `make e2e-test` to run the full test suite (serial-link
@@ -43,7 +50,43 @@ PATH_TO_OS ?= $(REPO_ROOT_IN_HOST)/$(OS_QCOW2)
 run:
 	@mkdir -p "$(dir $(TPM_DEV))"
 	$(MAKE) -C postbuild/os qcow2
-	$(MAKE) -C mod/uefi run TPM_DEV=$(TPM_DEV) PATH_TO_OS=$(PATH_TO_OS) QEMU_PATH=$(QEMU_PATH)
+	$(MAKE) -C mod/uefi run TPM_DEV=$(TPM_DEV) PATH_TO_OS=$(PATH_TO_OS) QEMU_PATH=$(QEMU_PATH) EC_I2C_SOCK=$(EC_I2C_SOCK) EC_GPIO_SOCK=$(EC_GPIO_SOCK)
+
+# ------------------------------------------------------------
+# Run EC + host together (co-simulation)
+# ------------------------------------------------------------
+# Spawns both QEMU instances in a split tmux window with a single command:
+#   * left pane  — the EC firmware (dev-qemu, riscv32), which creates the
+#     I2C-target and GPIO unix-socket servers.
+#   * right pane — the host ARM firmware (aarch64) via `make run`, which
+#     connects to those sockets as a client.
+# The two QEMUs therefore talk over the I2C and GPIO sockets. The orchestrator
+# (scripts/run-ec.sh) waits for the EC's sockets before starting the host side.
+run_all: ec uefi
+	@mkdir -p "$(dir $(TPM_DEV))"
+	$(MAKE) -C postbuild/os qcow2
+	@$(DC_RUN) -- env \
+		EC_I2C_SOCK=$(EC_I2C_SOCK) EC_GPIO_SOCK=$(EC_GPIO_SOCK) \
+		TPM_DEV=$(TPM_DEV) PATH_TO_OS=$(PATH_TO_OS) QEMU_PATH=$(QEMU_PATH) \
+		bash scripts/run-ec.sh
+
+# ------------------------------------------------------------
+# Run only the EC (dev-qemu) instance
+# ------------------------------------------------------------
+# Builds and launches just the embedded-controller QEMU (riscv32) via the
+# dev-qemu cargo runner (qemu-ec.sh). It creates the I2C-target and GPIO
+# unix-socket servers and bridges UART0 to a PTY (printed on startup) that you
+# can attach a terminal to, e.g. `picocom -b 115200 /dev/pts/N`.
+# Use `make run_all` to co-run this together with the host ARM firmware.
+EC_QEMU_PATH ?= /usr/local/bin/qemu-system-riscv32
+
+run_ec:
+	@rm -f "$(EC_I2C_SOCK)" "$(EC_GPIO_SOCK)"
+	@$(DC_RUN) -w mod/ec/platform/dev-qemu -- env \
+		QEMU=$(EC_QEMU_PATH) \
+		EC_I2C_SOCK=$(EC_I2C_SOCK) EC_GPIO_SOCK=$(EC_GPIO_SOCK) \
+		cargo run --release
+
 
 # ------------------------------------------------------------
 # Run E2E tests against the secure partition
@@ -68,4 +111,4 @@ clean:
 	$(MAKE) -C mod clean
 	$(MAKE) -C e2e-tests clean
 
-.PHONY: all mod secure-services secure-services-test uefi ec run e2e-test clean
+.PHONY: all mod secure-services secure-services-test uefi ec run run_ec run_all e2e-test clean
