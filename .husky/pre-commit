@@ -1,10 +1,12 @@
 #!/bin/sh
-# Pre-commit hook installed by husky-rs.
-# Checks formatting and runs clippy on the Rust projects in this repo.
+# Pre-commit hook installed by husky-rs: checks formatting and runs clippy on the Rust projects.
+#
+# SPDX-License-Identifier: MIT
+#
 
 set -e
 
-PROJECTS="e2e-tests secure-services/platform"
+PROJECTS="e2e-tests mod/secure-services/platform"
 
 echo "=== pre-commit: checking Rust formatting ==="
 for proj in $PROJECTS; do

@@ -14,7 +14,6 @@
     5008,
     5900 // VNC
   ],
-  "mounts": [],
   "containerEnv": {
     "SCCACHE_DIR": "${containerWorkspaceFolder}/.sccache"
   },
@@ -22,7 +21,9 @@
     "vscode": {
       "extensions": [
         "rust-lang.rust-analyzer",
-        "bierner.markdown-mermaid"
+        "bierner.markdown-mermaid",
+        "ms-vscode.makefile-tools",
+        "tamasfe.even-better-toml"
       ]
     }
   }

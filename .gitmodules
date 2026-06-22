@@ -1,7 +1,11 @@
 [submodule "patina-qemu"]
-	path = bios/patina-qemu
+	path = mod/uefi/patina-qemu
 	url = https://github.com/OpenDevicePartnership/patina-qemu.git
 [submodule "odp-secure-services"]
-	path = secure-services/odp-secure-services
-# TODO: restore to OpenDevicePartnership URL before merging
-	url = https://github.com/dymk/odp-secure-services.git
+	path = mod/secure-services/odp-secure-services
+	url = https://github.com/OpenDevicePartnership/odp-secure-services.git
+[submodule "odp-embedded-controller"]
+	path = mod/ec
+	# TODO: restore to OpenDevicePartnership URL before merging
+	url = https://github.com/kurtjd/odp-embedded-controller.git
+	branch = dev-qemu-debug

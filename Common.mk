@@ -1,3 +1,8 @@
+# Shared variables and targets included by all Makefiles in the ODP QEMU SBSA Platform build system.
+#
+# SPDX-License-Identifier: MIT
+#
+
 REPO_ROOT_IN_HOST := $(shell realpath $(dir $(lastword $(MAKEFILE_LIST))))
 REPO_ROOT_IN_DEVCONTAINER := /workspaces/$(shell basename $(REPO_ROOT_IN_HOST))
 DEVCONTAINER_WORKSPACE_FLAGS := \
@@ -31,28 +36,40 @@ endif
 # Shared across the top-level Makefile, e2e-tests/Makefile, and
 # os-image/Makefile.  Individual targets append pflash drives,
 # serial, display, and any extra device flags.
-BIOS_FV_DIR := bios/patina-qemu/Build/QemuSbsaPkg/DEBUG_CLANGPDB/FV
+BIOS_FV_DIR := mod/uefi/patina-qemu/Build/QemuArmVirtPkg/DEBUG_CLANGPDB/FV
+
+# Path to the EC firmware binary (relative to repo root). Built by
+# `make -C mod ec`. Top-level recipes (e2e-test) reference it without
+# owning the build rule.
+EC_BINARY := mod/ec/platform/dev-qemu/target/riscv32imac-unknown-none-elf/release/dev-qemu
 
 QEMU_COMMON_ARGS := \
-	-semihosting -cpu max,sve=off,sme=off -smp 4 -machine sbsa-ref \
+	-semihosting -cpu max,sve=off,sme=off -smp 4 \
+	-machine virt,secure=on,virtualization=on,gic-version=3,mte=on,iommu=smmuv3 \
 	-global driver=cfi.pflash01,property=secure,value=on -m 4G \
 	-net none \
 	-smbios type=0,vendor="Patina",version="v1.0.2",date="03/06/2026",uefi=on \
-	-smbios type=1,manufacturer="OpenDevicePartnership",product="QEMU SBSA",family="QEMU",version="10.0.0",serial="42-42-42-42",uuid=99fb60e2-181c-413a-a3cf-0a5fea8d87b0 \
-	-smbios type=3,manufacturer="OpenDevicePartnership",serial="42-42-42-42",asset="SBSA",sku="SBSA",version="" \
+	-smbios type=1,manufacturer="OpenDevicePartnership",product="QEMU VIRT",family="QEMU",version="10.0.0",serial="42-42-42-42",uuid=99fb60e2-181c-413a-a3cf-0a5fea8d87b0 \
+	-smbios type=3,manufacturer="OpenDevicePartnership",serial="42-42-42-42",asset="VIRT",sku="VIRT",version="" \
 	-device qemu-xhci,id=usb -device usb-mouse,id=input0,bus=usb.0,port=1 \
 	-device usb-kbd,id=input1,bus=usb.0,port=2
+
+# Path to the QEMU binary used by `make run` (threaded through to the
+# patina QemuRunner via the QEMU_PATH build var). Defaults to the prebuilt
+# QEMU baked into the devcontainer image (see .devcontainer/Dockerfile).
+# Override at invocation:
+#   make run QEMU_PATH=/path/to/qemu-system-aarch64
+QEMU_PATH ?= /usr/local/bin/qemu-system-aarch64
 
 # ------------------------------------------------------------
 # Devcontainer command variables
 # ------------------------------------------------------------
-ifeq ($(IN_DEVCONTAINER),1)
-DOCKER_COMMAND_PREFIX :=
-REPO_ROOT := $(REPO_ROOT_IN_HOST)
-else
-DOCKER_COMMAND_PREFIX := devcontainer exec $(DEVCONTAINER_WORKSPACE_FLAGS)
-REPO_ROOT := $(REPO_ROOT_IN_DEVCONTAINER)
-endif
+# scripts/dc-run.sh is the single dispatcher: it detects in/out of the
+# devcontainer (via IN_DEVCONTAINER / DC_RUN_REEXEC) and either runs the
+# command directly or re-execs itself via `devcontainer exec`. Recipes use
+# `$(DC_RUN) [-w <workdir>] -- cmd args...` instead of the old shell-in-shell
+# `$(DOCKER_COMMAND_PREFIX) bash -lc "cd ... && ..."` pattern.
+DC_RUN := $(REPO_ROOT_IN_HOST)/scripts/dc-run.sh
 
 
 $(DEVCONTAINER_STAMP): $(DEVCONTAINER_FILES)

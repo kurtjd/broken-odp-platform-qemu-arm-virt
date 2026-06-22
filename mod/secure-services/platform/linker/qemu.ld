@@ -1,0 +1,4 @@
+MEMORY
+{
+	image : ORIGIN = 0xE702000, LENGTH = 1M
+}

@@ -1,8 +1,6 @@
+# Dockerfile for building/testing the ODP QEMU SBSA Platform with GCC.
 #
-#  Dockerfile for building/testing Project MU with GCC.
-#
-#  Copyright (c) Microsoft Corporation
-#  SPDX-License-Identifier: BSD-2-Clause-Patent
+# SPDX-License-Identifier: MIT
 #
 
 FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04
@@ -35,6 +33,8 @@ RUN apt-get update && \
     clang \
     curl \
     device-tree-compiler \
+    dosfstools \
+    mtools \
     flex \
     git \
     gnupg \
@@ -49,6 +49,7 @@ RUN apt-get update && \
     mono-complete \
     npm \
     sudo \
+    tmux \
     unzip \
     uuid-dev \
     wget \
@@ -67,8 +68,8 @@ RUN apt-get update && \
 ENV IN_DEVCONTAINER=1
 
 RUN python3 -m venv /opt/venv && \
-    chmod -R g+w,o+w /opt/venv && \
-    /opt/venv/bin/pip install --upgrade pip
+    /opt/venv/bin/pip install --upgrade pip && \
+    chmod -R g+w,o+w /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # RUN npm install -g npm
@@ -103,14 +104,15 @@ ENV PATH="$HOME/.cargo/bin:$PATH"
 USER vscode
 RUN RUST_VERSION=1.92.0 && \
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain ${RUST_VERSION} --profile minimal && \
-    rustup component add rustfmt rust-src && \
-    rustup target add aarch64-unknown-none aarch64-unknown-uefi && \
+    rustup component add clippy rustfmt rust-src && \
+    rustup target add aarch64-unknown-none aarch64-unknown-uefi riscv32imac-unknown-none-elf && \
     rustup component add llvm-tools-preview && \
     cargo install cargo-binstall@1.17.7 --locked && \
     cargo binstall -y cargo-binutils && \
     cargo binstall -y cargo-make@0.37.24 && \
     cargo binstall -y cargo-tarpaulin@0.31.5 && \
-    cargo binstall -y sccache@0.10.0
+    cargo binstall -y sccache@0.10.0 && \
+    cargo binstall -y defmt-print@1.0.0
 USER root
 
 #
@@ -126,23 +128,24 @@ ENV RUSTC_WRAPPER="sccache"
 # Note: only gcc is installed (not g++), so we only wrap what exists.
 RUN mkdir -p /usr/local/lib/sccache && \
     for tool in gcc cc; do \
-        printf '#!/bin/sh\nexec sccache /usr/bin/aarch64-linux-gnu-%s "$@"\n' "$tool" \
-            > /usr/local/lib/sccache/aarch64-linux-gnu-$tool && \
-        chmod +x /usr/local/lib/sccache/aarch64-linux-gnu-$tool; \
+    printf '#!/bin/sh\nexec sccache /usr/bin/aarch64-linux-gnu-%s "$@"\n' "$tool" \
+    > /usr/local/lib/sccache/aarch64-linux-gnu-$tool && \
+    chmod +x /usr/local/lib/sccache/aarch64-linux-gnu-$tool; \
     done && \
     for tool in gcc-ar gcc-nm gcc-ranlib objcopy objdump ld as strip readelf ar ranlib nm; do \
-        ln -sf /usr/bin/aarch64-linux-gnu-$tool /usr/local/lib/sccache/aarch64-linux-gnu-$tool 2>/dev/null || true; \
+    ln -sf /usr/bin/aarch64-linux-gnu-$tool /usr/local/lib/sccache/aarch64-linux-gnu-$tool 2>/dev/null || true; \
     done
 ENV GCC5_AARCH64_PREFIX=/usr/local/lib/sccache/aarch64-linux-gnu-
 ENV PATH="/usr/local/lib/sccache:$PATH"
 
 # Install stuart tools for building UEFI
 USER vscode
-COPY bios/patina-qemu/pip-requirements.txt /tmp/pip-requirements.txt
+COPY mod/uefi/patina-qemu/pip-requirements.txt /tmp/pip-requirements.txt
 RUN pip install --upgrade -r /tmp/pip-requirements.txt pip lcov_cobertura
 USER root
 
-COPY --from=ghcr.io/opendevicepartnership/odp-qemu-builder/qemu@sha256:2ce244b7b6f49e598c53021dd701a99e8b1bdf6537a3c4bf02a7e6cb3923304d /usr/local/bin/qemu-system-aarch64 /usr/local/bin/qemu-system-aarch64
-COPY --from=ghcr.io/opendevicepartnership/odp-qemu-builder/qemu@sha256:2ce244b7b6f49e598c53021dd701a99e8b1bdf6537a3c4bf02a7e6cb3923304d /usr/local/share/qemu/ /usr/local/share/qemu/
+COPY --from=ghcr.io/opendevicepartnership/odp-qemu-builder/qemu@sha256:91343c9470940727e607aa3c9515eeb58f2c4c39daf94c96aac8dee7052e61d3 /usr/local/bin/qemu-system-aarch64 /usr/local/bin/qemu-system-aarch64
+COPY --from=ghcr.io/opendevicepartnership/odp-qemu-builder/qemu@sha256:91343c9470940727e607aa3c9515eeb58f2c4c39daf94c96aac8dee7052e61d3 /usr/local/bin/qemu-system-riscv32 /usr/local/bin/qemu-system-riscv32
+COPY --from=ghcr.io/opendevicepartnership/odp-qemu-builder/qemu@sha256:91343c9470940727e607aa3c9515eeb58f2c4c39daf94c96aac8dee7052e61d3 /usr/local/share/qemu/ /usr/local/share/qemu/
 
 USER vscode

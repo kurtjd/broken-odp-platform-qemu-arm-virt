@@ -1,3 +1,8 @@
+# Cargo package manifest for the FFA (Firmware Framework for Arm) helper library.
+#
+# SPDX-License-Identifier: MIT
+#
+
 [package]
 name = "ffa"
 version = "0.1.0"
@@ -5,5 +10,5 @@ edition = "2021"
 
 [dependencies]
 log = { version = "0.4", default-features = false }
-odp-ffa = { path = "../../secure-services/odp-secure-services/odp-ffa" }
+odp-ffa = { path = "../../mod/secure-services/odp-secure-services/odp-ffa" }
 uuid = { version = "1.0", default-features = false, features = ["v1"] }
